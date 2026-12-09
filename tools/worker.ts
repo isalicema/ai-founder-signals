@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 try { process.loadEnvFile(fileURLToPath(new URL('../.env.local', import.meta.url))); } catch { /* 可选 */ }
 
 import { createDatabaseConnection } from '../src/db/client.js';
-import { runWorker, enqueueDailyDiscover } from '../src/worker/run.js';
+import type { DatabaseConnection } from '../src/db/client.js';
+import { runWorker, enqueueDailyDiscover, today } from '../src/worker/run.js';
+import { closeWorkerConnection, safeWorkerError, startWorkerDatabase } from '../src/worker/startup.js';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
@@ -29,13 +31,27 @@ for (const [name, hint] of [
   }
 }
 
-const connection = createDatabaseConnection({ maxConnections: 2 });
+let connection: DatabaseConnection | undefined;
+const discoverDay = today();
+let phase: 'startup' | 'process' = 'startup';
 try {
-  if (!flag('--no-enqueue')) {
-    const { queued, skipped } = await enqueueDailyDiscover(connection.db, connection.sql);
-    console.log(`已排 ${queued} 个 discover 任务`);
-    if (skipped.length > 0) console.log(`跳过 ${skipped.length} 个暂无适配器的信源：${skipped.join('、')}`);
+  const started = await startWorkerDatabase(
+    () => createDatabaseConnection({ maxConnections: 2 }),
+    async (candidate) => {
+      await candidate.sql`select 1`;
+      return flag('--no-enqueue')
+        ? null
+        : enqueueDailyDiscover(candidate.db, candidate.sql, discoverDay);
+    },
+  );
+  connection = started.connection;
+  if (started.result) {
+    console.log(`已排 ${started.result.queued} 个 discover 任务`);
+    if (started.result.skipped.length > 0) {
+      console.log(`跳过 ${started.result.skipped.length} 个暂无适配器的信源`);
+    }
   }
+  phase = 'process';
   const report = await runWorker(connection.db, connection.sql, {
     maxJobs: value('--max-jobs', 200),
     budgetMs: value('--budget-min', 20) * 60 * 1000,
@@ -45,25 +61,14 @@ try {
   console.log(`\n${report.usage}`);
   if (report.failed > 0) process.exitCode = 1;
 } catch (error) {
-  // ⚠️ 实测：GitHub Actions runner 只有 IPv4，而 Supabase 新项目的直连主机
-  //    db.<ref>.supabase.co 只解析出 IPv6 → ENETUNREACH。本地能跑、云端跑不了。
-  //    把补救办法直接写在日志里，别让下次的人对着堆栈猜。
-  const message = (error as Error)?.message ?? String(error);
-  const cause = (error as { cause?: { code?: string; address?: string } })?.cause;
-  const code = cause?.code ?? '';
-  console.error(`\n❌ worker 失败：${message.split('\n')[0]}`);
-  if (code === 'ENETUNREACH' || /ENETUNREACH/.test(message)) {
-    console.error(
-      '\n   → 连不上数据库，目标是 IPv6 地址而当前环境只有 IPv4。\n' +
-      '     GitHub Actions runner 就是这种情况。\n' +
-      '     改用 Session pooler 连接串（IPv4 友好）：\n' +
-      '     Supabase 控制台 → 页面顶部 Connect → Session pooler → 整行复制\n' +
-      '     形如 postgresql://postgres.<ref>:<密码>@aws-N-<region>.pooler.supabase.com:5432/postgres',
-    );
-  } else if (/password authentication|SASL|28P01/i.test(message)) {
-    console.error('   → 密码不对。含特殊字符时需要百分号编码（@→%40 #→%23 /→%2F）');
-  }
+  console.error(JSON.stringify({
+    event: 'worker_failed',
+    phase,
+    attempt: phase === 'process' ? 1 : null,
+    ...safeWorkerError(error),
+    retryInMs: null,
+  }));
   process.exitCode = 1;
 } finally {
-  await connection.close();
+  if (connection) await closeWorkerConnection(connection);
 }
