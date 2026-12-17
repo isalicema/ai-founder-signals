@@ -13,6 +13,36 @@ const YC_ROOT_ACCESS_FEED = 'https://www.youtube.com/feeds/videos.xml?channel_id
 const YC_MAIN_FEED = 'https://www.youtube.com/feeds/videos.xml?channel_id=UCcefcZRL2oaA_uBNeo5UOWg';
 
 describe('YouTube source seed', () => {
+  it.each([
+    ['Latent Space', 'channel_id=UCxBcwypKK-W3GHd_RZ9FZrQ', 'US', null],
+    ['Sequoia Capital', 'channel_id=UCWrF0oN6unbXrWsTN7RctTw', 'US', null],
+    ['The Pragmatic Engineer', 'playlist_id=PLzwJJv8h-iciW53inSOkQA4mkG8TuQAUh', 'NL', 'UCPbwhExawYrn9xxI21TFfyw'],
+    ['No Priors', 'playlist_id=PLMKa0PxGwad7jf8hwwX8w5FHitXZ1L_h1', 'US', 'UCSI7h9hydQ40K5MJHnCrQvw'],
+    ['Lightspeed Venture Partners', 'playlist_id=PLXW6zY9x-gk3zcwGTOGKWc3z_ehZNqgbG', 'US', 'UCwBTFE_6Bsb_EtmXlW2aTlg'],
+    ['The MAD Podcast', 'playlist_id=PLL32GJeCWS0s', 'US', 'UCQID78IY6EOojr5RUdD47MQ'],
+  ] as const)(
+    'keeps %s on the selected feed with per-item admission',
+    (name, query, country, excludedChannel) => {
+      const url = `https://www.youtube.com/feeds/videos.xml?${query}`;
+      const enabled = SEED_SOURCES.filter((source) => source.enabled !== false);
+
+      expect(enabled.filter((source) => source.name === name || source.url === url)).toEqual([
+        expect.objectContaining({
+          name,
+          url,
+          country,
+          language: 'en',
+          ingestMethod: 'youtube',
+          fetchMode: 'full',
+          purity: 0.5,
+        }),
+      ]);
+      if (excludedChannel) {
+        expect(enabled.some((source) => new URL(source.url).searchParams.get('channel_id') === excludedChannel)).toBe(false);
+      }
+    },
+  );
+
   it('keeps YC Root Access and the Y Combinator main channel distinct with admission screening', () => {
     const root = SEED_SOURCES.find((source) => source.name === 'YC Root Access');
     const main = SEED_SOURCES.find((source) => source.name === 'Y Combinator');

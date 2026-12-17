@@ -220,6 +220,40 @@ export const SEED_SOURCES: NewSource[] = [
     // ✅ 只订阅新访谈节目的官方完整节目播放列表，不订阅旧 Founders 传记解读节目，
     //    也不订阅混有切片的频道全量 Feed。保留 L2 逐条判定受访者身份。
   },
+  // 六个频道沿用抽样时的 0.5 先验，保留逐条准入。仅两个频道订阅全部栏目。
+  {
+    name: 'Latent Space',
+    // 常规播客列表会漏掉其他栏目的长访谈。
+    url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCxBcwypKK-W3GHd_RZ9FZrQ',
+    country: 'US', language: 'en', ingestMethod: 'youtube', fetchMode: 'full', purity: 0.5,
+  },
+  {
+    name: 'Sequoia Capital',
+    // 同时覆盖 Training Data 和 Long Strange Trip。
+    url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCWrF0oN6unbXrWsTN7RctTw',
+    country: 'US', language: 'en', ingestMethod: 'youtube', fetchMode: 'full', purity: 0.5,
+  },
+  {
+    name: 'The Pragmatic Engineer',
+    url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLzwJJv8h-iciW53inSOkQA4mkG8TuQAUh',
+    country: 'NL', language: 'en', ingestMethod: 'youtube', fetchMode: 'full', purity: 0.5,
+  },
+  {
+    name: 'No Priors',
+    url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLMKa0PxGwad7jf8hwwX8w5FHitXZ1L_h1',
+    country: 'US', language: 'en', ingestMethod: 'youtube', fetchMode: 'full', purity: 0.5,
+  },
+  {
+    name: 'Lightspeed Venture Partners',
+    // 仅 The Investment Memo，不扩展到整个 Lightspeed 频道。
+    url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLXW6zY9x-gk3zcwGTOGKWc3z_ehZNqgbG',
+    country: 'US', language: 'en', ingestMethod: 'youtube', fetchMode: 'full', purity: 0.5,
+  },
+  {
+    name: 'The MAD Podcast',
+    url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLL32GJeCWS0s',
+    country: 'US', language: 'en', ingestMethod: 'youtube', fetchMode: 'full', purity: 0.5,
+  },
   {
     name: 'Alex Kantrowitz (Big Technology)',
     url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCye1YedIypHffYb8k6Gp9wg',

@@ -4,6 +4,7 @@
 
 ### 新增
 
+- 新增 `Latent Space`、`Sequoia Capital` 两个 YouTube 主频道，以及 `The Pragmatic Engineer`、`No Priors`、`Lightspeed Venture Partners`（仅 `The Investment Memo`）、`The MAD Podcast` 四个官方播放列表；六者均保留 `purity=0.5` 的逐条准入。
 - Feed 卡片新增只读“已有档案”角标：提示同人物或具体产品已有的归档笔记，并可通过现有 vault 配置跳转 Obsidian；同信源、时间相近的长短内容会显示保守的“全集已收藏”提示，不改变评分、排序或操作状态。
 - 将原 `Y Combinator` 信源正名为 `YC Root Access`，并新增独立的 Y Combinator 官方 YouTube 主频道；两者继续按 `purity=0.5` 逐条准入。
 - YouTube 官方 Feed 请求失败、超时或无效时，使用 `yt-dlp` 在原频道或播放列表范围内读取最近 30 条公开元数据；备用路径不下载音视频，也不生成日期。

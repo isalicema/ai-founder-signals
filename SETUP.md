@@ -34,7 +34,7 @@ npm ci
 brew install yt-dlp
 ```
 
-没有 yt-dlp 不会崩，但 8 个 YouTube 源只会产出「仅标题」卡片。
+没有 yt-dlp 不会崩，但 18 个 YouTube 源只会产出「仅标题」卡片。
 
 **验证**：`node -v` 是 v20+。
 
@@ -87,12 +87,13 @@ npx tsx tools/dbCheck.ts
 npx tsx tools/seed.ts
 ```
 
-写入 27 个信源（12 个 YouTube、8 个播客、4 个 JSON API、3 个 HTML，其中 1 个默认停用）。
+写入 33 个信源（18 个 YouTube、8 个播客、4 个 JSON API、3 个 HTML，其中 1 个默认停用）。
 **这些的 `purity`（一手访谈占比）和「能否抓正文」都是实测校准过的**，不是猜的。
 
 改信源直接编辑 `src/db/seed/sources.ts` 再跑一次——脚本是幂等的，按 url 冲突则更新。
 
-**验证**：`npx tsx tools/dbCheck.ts` 显示「信源 27 个」。
+**验证**：全新数据库写入默认清单后，`npx tsx tools/dbCheck.ts` 显示
+「信源 33 个，启用 32 个」；已有自定义信源的实例以实际数据为准。
 
 ---
 
